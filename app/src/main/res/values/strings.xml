@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_title">Jdownloader</string>
+    <string name="subtitle">TikTok (no watermark) &amp; Facebook video downloader</string>
+    <string name="input_label">VIDEO LINK</string>
+    <string name="input_hint">Paste a TikTok or Facebook link</string>
+    <string name="paste">Paste</string>
+    <string name="download">Download</string>
+    <string name="footer">Videos are saved to your Downloads folder.\nTip: you can also share a link straight from TikTok or Facebook to this app.</string>
+</resources>

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pressed: face travels down onto the base, leaving only a 2dp lip. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <item android:top="8dp">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/accentDeep" />
+            <corners android:radius="18dp" />
+        </shape>
+    </item>
+
+    <item
+        android:bottom="2dp"
+        android:top="6dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:startColor="@color/accentShade"
+                android:endColor="@color/accentDeep"
+                android:type="linear" />
+            <corners android:radius="18dp" />
+            <stroke
+                android:width="1dp"
+                android:color="@color/accentShade" />
+        </shape>
+    </item>
+</layer-list>

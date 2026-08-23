@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Raised panel: a dark shape peeking out bottom-right and a light one top-left,
+     with the face inset 2dp so both read as beveled edges. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Shadow edge (bottom-right) -->
+    <item
+        android:left="4dp"
+        android:top="4dp">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/bevelDark" />
+            <corners android:radius="22dp" />
+        </shape>
+    </item>
+
+    <!-- Highlight edge (top-left) -->
+    <item
+        android:bottom="4dp"
+        android:right="4dp">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/bevelLight" />
+            <corners android:radius="22dp" />
+        </shape>
+    </item>
+
+    <!-- Face -->
+    <item
+        android:bottom="2dp"
+        android:left="2dp"
+        android:right="2dp"
+        android:top="2dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:startColor="@color/surfaceRaised"
+                android:endColor="@color/surface"
+                android:type="linear" />
+            <corners android:radius="20dp" />
+        </shape>
+    </item>
+</layer-list>

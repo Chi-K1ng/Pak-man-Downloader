@@ -1,0 +1,18 @@
+# Signing material — never commit these
+keystore.properties
+*.jks
+*.keystore
+
+# Built APKs ship as release assets, not repo contents
+*.apk
+
+# Build output
+build/
+app/build/
+.gradle/
+local.properties
+
+# IDE
+.idea/
+*.iml
+.DS_Store

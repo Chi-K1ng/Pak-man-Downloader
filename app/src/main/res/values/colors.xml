@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Base surfaces -->
+    <color name="bg">#0B0B10</color>
+    <color name="surface">#1A1B23</color>
+    <color name="surfaceRaised">#262833</color>
+    <color name="surfaceDeep">#0E0F15</color>
+    <color name="surfaceBorder">#2A2C38</color>
+
+    <!-- Bevel edges: light catches the top-left, shadow falls bottom-right -->
+    <color name="bevelLight">#3D4055</color>
+    <color name="bevelDark">#04040A</color>
+
+    <!-- Accent + its extrusion shades -->
+    <color name="accent">#7C5CFF</color>
+    <color name="accentLight">#9E86FF</color>
+    <color name="accentShade">#4A32B8</color>
+    <color name="accentDeep">#2E1F73</color>
+    <color name="onAccent">#FFFFFF</color>
+
+    <!-- Title extrusion stack, front face to deepest layer -->
+    <color name="title3dFace">#F4F0FF</color>
+    <color name="title3dUpper">#9E86FF</color>
+    <color name="title3dMid">#5E43D6</color>
+    <color name="title3dDeep">#331F8A</color>
+
+    <!-- Input well -->
+    <color name="inputTop">#0A0A0F</color>
+    <color name="inputBottom">#191A22</color>
+
+    <!-- Text -->
+    <color name="textPrimary">#F2F2F7</color>
+    <color name="textSecondary">#9A9AAF</color>
+    <color name="success">#4ADE80</color>
+    <color name="error">#F87171</color>
+</resources>

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Carved well: dark rim, and a face that runs dark->light top to bottom so the
+     field reads as pressed into the panel rather than sitting on it. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Outer rim -->
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/bevelDark" />
+            <corners android:radius="16dp" />
+        </shape>
+    </item>
+
+    <!-- Bottom highlight, the lip of the well catching light -->
+    <item android:top="1dp">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/bevelLight" />
+            <corners android:radius="16dp" />
+        </shape>
+    </item>
+
+    <!-- Recessed face -->
+    <item
+        android:bottom="2dp"
+        android:left="1dp"
+        android:right="1dp"
+        android:top="2dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:startColor="@color/inputTop"
+                android:endColor="@color/inputBottom"
+                android:type="linear" />
+            <corners android:radius="15dp" />
+        </shape>
+    </item>
+</layer-list>

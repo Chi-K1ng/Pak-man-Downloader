@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Raised key: a dark base with the lit face floating 8dp above it. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Underside -->
+    <item android:top="8dp">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/accentDeep" />
+            <corners android:radius="18dp" />
+        </shape>
+    </item>
+
+    <!-- Face -->
+    <item android:bottom="8dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:startColor="@color/accentLight"
+                android:endColor="@color/accentShade"
+                android:type="linear" />
+            <corners android:radius="18dp" />
+            <stroke
+                android:width="1dp"
+                android:color="@color/accentLight" />
+        </shape>
+    </item>
+</layer-list>
