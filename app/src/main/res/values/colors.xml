@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Launcher icon backdrop: sampled from the sticker rim -->
+    <color name="icon_bg">#121E38</color>
+
     <!-- Base surfaces -->
     <color name="bg">#0B0B10</color>
     <color name="surface">#1A1B23</color>
