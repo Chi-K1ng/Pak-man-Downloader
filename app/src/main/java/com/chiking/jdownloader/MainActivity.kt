@@ -90,7 +90,7 @@ class MainActivity : AppCompatActivity() {
         val raw = urlInput.text?.toString()?.trim().orEmpty()
         val url = extractUrl(raw)
         if (url == null) {
-            setStatus("Enter a valid TikTok or Facebook link.", error = true)
+            setStatus("Enter a valid TikTok, Facebook, or Instagram link.", error = true)
             return
         }
 
@@ -98,10 +98,11 @@ class MainActivity : AppCompatActivity() {
         val kind = when {
             "tiktok" in host -> Kind.TIKTOK
             "facebook" in host || "fb.watch" in host || host == "fb.com" || host.endsWith(".fb.com") -> Kind.FACEBOOK
+            "instagram" in host || host == "instagr.am" -> Kind.INSTAGRAM
             else -> null
         }
         if (kind == null) {
-            setStatus("Only TikTok and Facebook links are supported.", error = true)
+            setStatus("Only TikTok, Facebook, and Instagram links are supported.", error = true)
             return
         }
 
@@ -115,6 +116,7 @@ class MainActivity : AppCompatActivity() {
                     when (kind) {
                         Kind.TIKTOK -> resolveTikTok(url)
                         Kind.FACEBOOK -> resolveFacebook(url)
+                        Kind.INSTAGRAM -> resolveInstagram(url)
                     }
                 }
                 enqueueDownload(resolved, kind)
@@ -131,7 +133,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private enum class Kind { TIKTOK, FACEBOOK }
+    private enum class Kind { TIKTOK, FACEBOOK, INSTAGRAM }
 
     private data class ResolvedVideo(val videoUrl: String, val title: String)
 
@@ -177,6 +179,46 @@ class MainActivity : AppCompatActivity() {
         throw IllegalStateException("no downloadable stream found — the video may be private")
     }
 
+    /**
+     * Instagram: public post/reel pages carry the direct MP4 URL in inline JSON.
+     * The main page often withholds it from logged-out visitors, so fall back to
+     * the embed page, which still includes it for public posts. Instagram serves
+     * the original file, so there is no watermark to strip.
+     */
+    private fun resolveInstagram(url: String): ResolvedVideo {
+        val (html, finalUrl) = httpGetWithFinalUrl(url)
+        parseInstagram(html)?.let { return it }
+        // Share links (/share/reel/…) redirect to the canonical post, so pull the
+        // shortcode from wherever the fetch actually landed.
+        val shortcode = Regex("/(?:p|reel|reels|tv)/([A-Za-z0-9_-]+)")
+            .find(Uri.parse(finalUrl).path.orEmpty())?.groupValues?.get(1)
+            ?: throw IllegalStateException("couldn't find a post ID in the link")
+        val embedHtml = httpGet("https://www.instagram.com/p/$shortcode/embed/captioned/")
+        return parseInstagram(embedHtml)
+            ?: throw IllegalStateException("no downloadable video found — the post may be private or a photo")
+    }
+
+    private fun parseInstagram(html: String): ResolvedVideo? {
+        // The stream JSON is itself a string inside another JSON blob, so the
+        // quotes around video_url arrive backslash-escaped; \\? / \\* tolerate
+        // both the plain and the escaped form. Unescaping twice undoes the
+        // double layer (\\\/ -> \/ -> /); it's a no-op on already-clean URLs.
+        val patterns = listOf(
+            "\\\\?\"video_url\\\\?\":\\\\?\"(.*?)\\\\*\"",
+            "property=\"og:video\" content=\"(.*?)\""
+        )
+        for (p in patterns) {
+            val m = Regex(p).find(html) ?: continue
+            val direct = unescapeJson(unescapeJson(m.groupValues[1])).replace("&amp;", "&")
+            if (direct.startsWith("http")) {
+                val title = Regex("<title>(.*?)</title>", RegexOption.DOT_MATCHES_ALL).find(html)
+                    ?.groupValues?.get(1)?.replace(Regex("\\s*[•|].*Instagram.*$"), "")?.trim().orEmpty()
+                return ResolvedVideo(direct, title)
+            }
+        }
+        return null
+    }
+
     private fun unescapeJson(s: String): String {
         var out = s.replace("\\/", "/").replace("\\\\", "\\")
         out = Regex("\\\\u([0-9a-fA-F]{4})").replace(out) {
@@ -185,7 +227,10 @@ class MainActivity : AppCompatActivity() {
         return out
     }
 
-    private fun httpGet(url: String, userAgent: String = DESKTOP_UA): String {
+    private fun httpGet(url: String, userAgent: String = DESKTOP_UA): String =
+        httpGetWithFinalUrl(url, userAgent).first
+
+    private fun httpGetWithFinalUrl(url: String, userAgent: String = DESKTOP_UA): Pair<String, String> {
         // Facebook returns HTTP 400 unless the request carries the full set of
         // browser navigation headers (Accept + Sec-Fetch-*), and only includes the
         // video stream JSON in the page when they are present.
@@ -202,13 +247,18 @@ class MainActivity : AppCompatActivity() {
             .build()
         client.newCall(request).execute().use { resp ->
             if (!resp.isSuccessful) throw IllegalStateException("HTTP ${resp.code}")
-            return resp.body?.string() ?: throw IllegalStateException("empty response")
+            val body = resp.body?.string() ?: throw IllegalStateException("empty response")
+            return body to resp.request.url.toString()
         }
     }
 
     private fun enqueueDownload(video: ResolvedVideo, kind: Kind) {
         val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
-        val prefix = if (kind == Kind.TIKTOK) "TikTok" else "Facebook"
+        val prefix = when (kind) {
+            Kind.TIKTOK -> "TikTok"
+            Kind.FACEBOOK -> "Facebook"
+            Kind.INSTAGRAM -> "Instagram"
+        }
         val fileName = "Jdownloader_${prefix}_$stamp.mp4"
 
         val request = DownloadManager.Request(Uri.parse(video.videoUrl))

@@ -1,6 +1,6 @@
 # Jdownloader
 
-A dark-mode Android app that downloads TikTok videos **without watermarks** and Facebook videos straight to your phone's Downloads folder.
+A dark-mode Android app that downloads TikTok videos **without watermarks**, plus Facebook and Instagram videos, straight to your phone's Downloads folder.
 
 No account, no ads, no tracking. The app requests internet access and nothing else.
 
@@ -10,7 +10,8 @@ No account, no ads, no tracking. The app requests internet access and nothing el
 
 - **TikTok without watermarks** — resolves the original source file rather than the re-encoded watermarked copy, in HD where available
 - **Facebook videos and reels** — extracts the direct HD stream from public video pages
-- **Share-sheet integration** — tap Share inside TikTok or Facebook, pick Jdownloader, and the download starts on its own
+- **Instagram videos and reels** — pulls the original MP4 from public posts; Instagram doesn't watermark files, so what you get is what was uploaded
+- **Share-sheet integration** — tap Share inside TikTok, Facebook, or Instagram, pick Jdownloader, and the download starts on its own
 - **Dark mode only** — the interface ignores the system light/dark setting entirely
 - **Tactile 3D interface** — extruded title, beveled control panel, and raised keys that visibly depress when pressed
 - **Saves to Downloads** — files land in your public Downloads folder as `Jdownloader_TikTok_<timestamp>.mp4`, with a normal system download notification
@@ -45,13 +46,15 @@ Build it yourself from source if you'd rather not trust a binary.
 
 **Facebook** pages are fetched directly and the video stream URL is pulled from the JSON embedded in the page markup, preferring `browser_native_hd_url` and falling back through several other fields. This requires sending a full set of browser navigation headers — `Accept`, `Sec-Fetch-*`, and friends — because Facebook returns HTTP 400 and omits the stream data otherwise.
 
-Both paths hand the resolved URL to Android's system `DownloadManager`, so downloads survive leaving the app and show up in your notification shade like any other download.
+**Instagram** post and reel pages carry the direct MP4 URL in inline JSON (`video_url`). Logged-out visitors often get a page without it, so the app falls back to the post's `/embed/captioned/` page, which still includes the stream for public posts. Share links (`/share/reel/…`) are followed through their redirect to the canonical post first.
+
+All paths hand the resolved URL to Android's system `DownloadManager`, so downloads survive leaving the app and show up in your notification shade like any other download.
 
 ### Known limitations
 
-- Facebook videos that are private, friends-only, or restricted to a group can't be fetched — the app isn't logged in and has no way to be.
+- Facebook and Instagram videos that are private, friends-only, or restricted can't be fetched — the app isn't logged in and has no way to be.
 - The TikTok path depends on a third-party resolver staying available.
-- Facebook periodically changes its page markup, which can break stream extraction until the patterns are updated.
+- Facebook and Instagram periodically change their page markup, which can break stream extraction until the patterns are updated.
 
 ## Building from source
 
@@ -93,7 +96,7 @@ app/src/main/
 
 ## Legal
 
-This tool is for downloading videos for personal use. Redistributing other people's content, or using downloaded material in ways their creators haven't agreed to, may violate TikTok's or Facebook's terms of service as well as copyright law. What you do with it is your responsibility.
+This tool is for downloading videos for personal use. Redistributing other people's content, or using downloaded material in ways their creators haven't agreed to, may violate TikTok's, Facebook's, or Instagram's terms of service as well as copyright law. What you do with it is your responsibility.
 
 ## License
 
