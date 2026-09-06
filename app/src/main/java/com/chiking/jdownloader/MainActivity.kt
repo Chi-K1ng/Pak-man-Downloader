@@ -1,8 +1,11 @@
 package com.chiking.jdownloader
 
+import android.Manifest
 import android.app.DownloadManager
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.view.View
@@ -10,6 +13,7 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import com.google.android.material.progressindicator.LinearProgressIndicator
 import kotlinx.coroutines.CoroutineScope
@@ -66,6 +70,7 @@ class MainActivity : AppCompatActivity() {
 
         downloadButton.setOnClickListener { startResolve() }
 
+        requestDownloadPermissions()
         handleShareIntent(intent)
     }
 
@@ -86,11 +91,32 @@ class MainActivity : AppCompatActivity() {
     private fun extractUrl(text: String): String? =
         Regex("https?://\\S+").find(text)?.value
 
+    /**
+     * Progress for a YouTube download lives entirely in a notification, and on
+     * API 28 and below the merged file is written straight to the public
+     * Downloads folder, so both need asking for up front.
+     */
+    private fun requestDownloadPermissions() {
+        val wanted = mutableListOf<String>()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            wanted += Manifest.permission.POST_NOTIFICATIONS
+        }
+        if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.P) {
+            wanted += Manifest.permission.WRITE_EXTERNAL_STORAGE
+        }
+        val missing = wanted.filter {
+            ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED
+        }
+        if (missing.isNotEmpty()) {
+            ActivityCompat.requestPermissions(this, missing.toTypedArray(), 1)
+        }
+    }
+
     private fun startResolve() {
         val raw = urlInput.text?.toString()?.trim().orEmpty()
         val url = extractUrl(raw)
         if (url == null) {
-            setStatus("Enter a valid TikTok, Facebook, or Instagram link.", error = true)
+            setStatus("Enter a valid TikTok, Facebook, Instagram, or YouTube link.", error = true)
             return
         }
 
@@ -99,10 +125,11 @@ class MainActivity : AppCompatActivity() {
             "tiktok" in host -> Kind.TIKTOK
             "facebook" in host || "fb.watch" in host || host == "fb.com" || host.endsWith(".fb.com") -> Kind.FACEBOOK
             "instagram" in host || host == "instagr.am" -> Kind.INSTAGRAM
+            YouTube.isYouTube(host) -> Kind.YOUTUBE
             else -> null
         }
         if (kind == null) {
-            setStatus("Only TikTok, Facebook, and Instagram links are supported.", error = true)
+            setStatus("Only TikTok, Facebook, Instagram, and YouTube links are supported.", error = true)
             return
         }
 
@@ -112,19 +139,29 @@ class MainActivity : AppCompatActivity() {
 
         uiScope.launch {
             try {
+                if (kind == Kind.YOUTUBE) {
+                    // YouTube hands back separate video and audio streams, so the
+                    // service downloads and merges them instead of DownloadManager.
+                    val streams = withContext(Dispatchers.IO) { YouTube.resolve(client, url) }
+                    YouTubeDownloadService.start(this@MainActivity, streams)
+                    setStatus(
+                        "Downloading ${streams.qualityLabel} — progress is in your notifications.",
+                        success = true
+                    )
+                    showTitle(streams.title)
+                    return@launch
+                }
                 val resolved = withContext(Dispatchers.IO) {
                     when (kind) {
                         Kind.TIKTOK -> resolveTikTok(url)
                         Kind.FACEBOOK -> resolveFacebook(url)
                         Kind.INSTAGRAM -> resolveInstagram(url)
+                        Kind.YOUTUBE -> throw IllegalStateException("handled above")
                     }
                 }
                 enqueueDownload(resolved, kind)
                 setStatus("Download started — check your notifications. Saving to Downloads.", success = true)
-                if (resolved.title.isNotBlank()) {
-                    videoTitle.text = resolved.title
-                    videoTitle.visibility = View.VISIBLE
-                }
+                showTitle(resolved.title)
             } catch (e: Exception) {
                 setStatus("Couldn't get the video: ${e.message ?: "unknown error"}", error = true)
             } finally {
@@ -133,7 +170,13 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private enum class Kind { TIKTOK, FACEBOOK, INSTAGRAM }
+    private enum class Kind { TIKTOK, FACEBOOK, INSTAGRAM, YOUTUBE }
+
+    private fun showTitle(title: String) {
+        if (title.isBlank()) return
+        videoTitle.text = title
+        videoTitle.visibility = View.VISIBLE
+    }
 
     private data class ResolvedVideo(val videoUrl: String, val title: String)
 
@@ -219,14 +262,6 @@ class MainActivity : AppCompatActivity() {
         return null
     }
 
-    private fun unescapeJson(s: String): String {
-        var out = s.replace("\\/", "/").replace("\\\\", "\\")
-        out = Regex("\\\\u([0-9a-fA-F]{4})").replace(out) {
-            it.groupValues[1].toInt(16).toChar().toString()
-        }
-        return out
-    }
-
     private fun httpGet(url: String, userAgent: String = DESKTOP_UA): String =
         httpGetWithFinalUrl(url, userAgent).first
 
@@ -258,6 +293,7 @@ class MainActivity : AppCompatActivity() {
             Kind.TIKTOK -> "TikTok"
             Kind.FACEBOOK -> "Facebook"
             Kind.INSTAGRAM -> "Instagram"
+            Kind.YOUTUBE -> "YouTube"
         }
         val fileName = "Jdownloader_${prefix}_$stamp.mp4"
 
