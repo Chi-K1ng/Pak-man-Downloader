@@ -9,7 +9,12 @@ import android.os.Looper
 import android.view.Gravity
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+import android.util.Log
+import android.webkit.ConsoleMessage
 import android.webkit.CookieManager
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceError
+import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Button
@@ -35,6 +40,7 @@ class LoginActivity : AppCompatActivity() {
 
     companion object {
         private const val EXTRA_SITE = "site"
+        private const val TAG = "PakManLogin"
 
         fun intent(context: Context, site: Accounts.Site): Intent =
             Intent(context, LoginActivity::class.java).putExtra(EXTRA_SITE, site.name)
@@ -59,10 +65,29 @@ class LoginActivity : AppCompatActivity() {
         web = WebView(this).apply {
             settings.javaScriptEnabled = true // all three login pages need it
             settings.domStorageEnabled = true
+            settings.databaseEnabled = true
+            settings.javaScriptCanOpenWindowsAutomatically = true
+            // The stock WebView UA carries "; wv", which some login pages serve
+            // a blank or "use the app" page to. Present as regular mobile Chrome.
+            settings.userAgentString = Http.MOBILE_UA
             CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
             webViewClient = object : WebViewClient() {
                 override fun onPageFinished(view: WebView, url: String) {
                     checkSignedIn()
+                }
+
+                override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
+                    if (request.isForMainFrame) Log.w(TAG, "page error ${error.errorCode} ${error.description} on ${request.url.host}")
+                }
+            }
+            // Without a ChromeClient, pages that rely on dialogs, popups or
+            // progress callbacks can stall; it also surfaces console errors.
+            webChromeClient = object : WebChromeClient() {
+                override fun onConsoleMessage(msg: ConsoleMessage): Boolean {
+                    if (msg.messageLevel() == ConsoleMessage.MessageLevel.ERROR) {
+                        Log.w(TAG, "console: ${msg.message().take(300)}")
+                    }
+                    return true
                 }
             }
         }

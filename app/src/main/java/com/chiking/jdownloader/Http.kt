@@ -107,7 +107,10 @@ object Accounts {
     enum class Site(val label: String, val loginUrl: String, val home: String, val sessionCookie: String) {
         FACEBOOK("Facebook", "https://m.facebook.com/login/", "https://www.facebook.com", "c_user"),
         INSTAGRAM("Instagram", "https://www.instagram.com/accounts/login/", "https://www.instagram.com", "sessionid"),
-        REDDIT("Reddit", "https://www.reddit.com/login/", "https://www.reddit.com", "reddit_session")
+        // The new reddit.com login is a web-component app that renders blank in
+        // an Android WebView; old.reddit's plain form signs into the same
+        // account and sets the same .reddit.com session cookie.
+        REDDIT("Reddit", "https://old.reddit.com/login", "https://www.reddit.com", "reddit_session")
     }
 
     private fun siteFor(host: String): Site? {
