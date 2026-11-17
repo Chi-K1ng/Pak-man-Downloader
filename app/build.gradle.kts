@@ -18,11 +18,14 @@ android {
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.chiking.jdownloader"
+        // New ID for the Pak-man rebrand: the original release key was lost, so
+        // this can't update the old Jdownloader anyway, and a separate ID lets
+        // the two sit side by side instead of failing to install.
+        applicationId = "com.chiking.pakman"
         minSdk = 26
         targetSdk = 34
-        versionCode = 7
-        versionName = "1.4"
+        versionCode = 8
+        versionName = "2.0"
     }
 
     signingConfigs {
@@ -69,4 +72,5 @@ dependencies {
     implementation("com.google.android.material:material:1.12.0")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
+    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.4")
 }

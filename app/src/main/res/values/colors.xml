@@ -1,39 +1,48 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Launcher icon backdrop: sampled from the sticker rim -->
-    <color name="icon_bg">#0A0B0D</color>
+    <!-- Arcade theme: black cabinet, neon maze-blue walls, chomper yellow. -->
+
+    <!-- Launcher icon backdrop -->
+    <color name="icon_bg">#05051A</color>
 
     <!-- Base surfaces -->
-    <color name="bg">#0B0B10</color>
-    <color name="surface">#1A1B23</color>
-    <color name="surfaceRaised">#262833</color>
-    <color name="surfaceDeep">#0E0F15</color>
-    <color name="surfaceBorder">#2A2C38</color>
+    <color name="bg">#000008</color>
+    <color name="surface">#07072A</color>
+    <color name="surfaceRaised">#0D0D3D</color>
+    <color name="surfaceDeep">#020214</color>
+    <color name="surfaceBorder">#1A1AA8</color>
 
-    <!-- Bevel edges: light catches the top-left, shadow falls bottom-right -->
-    <color name="bevelLight">#3D4055</color>
-    <color name="bevelDark">#04040A</color>
+    <!-- Bevel edges double as the neon maze walls -->
+    <color name="bevelLight">#3A3AFF</color>
+    <color name="bevelDark">#000005</color>
 
-    <!-- Accent + its extrusion shades -->
-    <color name="accent">#7C5CFF</color>
-    <color name="accentLight">#9E86FF</color>
-    <color name="accentShade">#4A32B8</color>
-    <color name="accentDeep">#2E1F73</color>
-    <color name="onAccent">#FFFFFF</color>
+    <!-- Maze neon -->
+    <color name="maze">#2E2EFF</color>
+    <color name="mazeGlow">#6E6EFF</color>
+
+    <!-- Accent = chomper yellow, plus the shades of its raised key -->
+    <color name="accent">#FFE81F</color>
+    <color name="accentLight">#FFF27A</color>
+    <color name="accentShade">#E0B800</color>
+    <color name="accentDeep">#7A5A00</color>
+    <color name="onAccent">#000008</color>
+
+    <!-- Dots the chomper eats -->
+    <color name="dot">#FFC9A8</color>
 
     <!-- Title extrusion stack, front face to deepest layer -->
-    <color name="title3dFace">#F4F0FF</color>
-    <color name="title3dUpper">#9E86FF</color>
-    <color name="title3dMid">#5E43D6</color>
-    <color name="title3dDeep">#331F8A</color>
+    <color name="title3dFace">#FFE81F</color>
+    <color name="title3dUpper">#FF9F1C</color>
+    <color name="title3dMid">#2E2EFF</color>
+    <color name="title3dDeep">#14148A</color>
 
     <!-- Input well -->
-    <color name="inputTop">#0A0A0F</color>
-    <color name="inputBottom">#191A22</color>
+    <color name="inputTop">#000006</color>
+    <color name="inputBottom">#0A0A2E</color>
 
     <!-- Text -->
-    <color name="textPrimary">#F2F2F7</color>
-    <color name="textSecondary">#9A9AAF</color>
-    <color name="success">#4ADE80</color>
-    <color name="error">#F87171</color>
+    <color name="textPrimary">#F4F4FF</color>
+    <color name="textSecondary">#9C9CD8</color>
+    <color name="success">#3DFF7A</color>
+    <color name="error">#FF4D6D</color>
 </resources>

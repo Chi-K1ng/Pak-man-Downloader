@@ -12,12 +12,13 @@
         android:orientation="vertical"
         android:padding="22dp">
 
-        <!-- Extruded title: four copies of the same text, offset diagonally and
-             shaded from deep purple up to a near-white face. -->
+        <!-- Extruded arcade title: four copies of the same text, offset
+             diagonally, from deep maze-blue up to a chomper-yellow face. -->
         <FrameLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="34dp">
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="30dp">
 
             <TextView
                 style="@style/Title3D"
@@ -42,43 +43,55 @@
                 android:shadowColor="@color/accent"
                 android:shadowDx="0"
                 android:shadowDy="0"
-                android:shadowRadius="24"
+                android:shadowRadius="22"
                 android:textColor="@color/title3dFace" />
         </FrameLayout>
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="6dp"
+            android:fontFamily="monospace"
+            android:letterSpacing="0.5"
+            android:shadowColor="@color/maze"
+            android:shadowRadius="14"
+            android:text="@string/app_title_sub"
+            android:textColor="@color/mazeGlow"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
+            android:fontFamily="monospace"
+            android:gravity="center_horizontal"
+            android:lineSpacingExtra="3dp"
             android:text="@string/subtitle"
             android:textColor="@color/textSecondary"
-            android:textSize="13sp" />
+            android:textSize="12sp" />
 
-        <!-- Raised control panel -->
+        <!-- Maze panel -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="30dp"
+            android:layout_marginTop="26dp"
             android:background="@drawable/bg_panel_3d"
             android:orientation="vertical"
-            android:padding="20dp">
+            android:padding="24dp">
 
             <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                style="@style/ArcadeLabel"
                 android:layout_marginBottom="10dp"
-                android:letterSpacing="0.14"
-                android:text="@string/input_label"
-                android:textColor="@color/textSecondary"
-                android:textSize="11sp"
-                android:textStyle="bold" />
+                android:text="@string/input_label" />
 
-            <!-- Carved input well -->
             <androidx.appcompat.widget.AppCompatEditText
                 android:id="@+id/urlInput"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:background="@drawable/bg_input_3d"
+                android:fontFamily="monospace"
                 android:hint="@string/input_hint"
                 android:inputType="textUri"
                 android:maxLines="3"
@@ -89,86 +102,149 @@
                 android:paddingBottom="14dp"
                 android:textColor="@color/textPrimary"
                 android:textColorHint="@color/textSecondary"
-                android:textSize="15sp" />
+                android:textSize="14sp" />
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
+                android:layout_marginTop="16dp"
                 android:orientation="horizontal">
 
                 <androidx.appcompat.widget.AppCompatButton
                     android:id="@+id/pasteButton"
+                    style="@style/ArcadeKey"
                     android:layout_width="0dp"
-                    android:layout_height="64dp"
-                    android:layout_marginEnd="10dp"
+                    android:layout_height="58dp"
+                    android:layout_marginEnd="8dp"
                     android:layout_weight="1"
-                    android:background="@drawable/bg_btn_paste"
-                    android:paddingBottom="8dp"
-                    android:stateListAnimator="@null"
-                    android:text="@string/paste"
-                    android:textAllCaps="false"
-                    android:textColor="@color/textPrimary"
-                    android:textSize="15sp" />
+                    android:text="@string/paste" />
 
                 <androidx.appcompat.widget.AppCompatButton
-                    android:id="@+id/downloadButton"
+                    android:id="@+id/clearButton"
+                    style="@style/ArcadeKey"
                     android:layout_width="0dp"
-                    android:layout_height="64dp"
-                    android:layout_marginStart="10dp"
-                    android:layout_weight="2"
-                    android:background="@drawable/bg_btn_download"
-                    android:paddingBottom="8dp"
-                    android:shadowColor="@color/accentDeep"
-                    android:shadowDx="0"
-                    android:shadowDy="2"
-                    android:shadowRadius="3"
-                    android:stateListAnimator="@null"
-                    android:text="@string/download"
-                    android:textAllCaps="false"
-                    android:textColor="@color/onAccent"
-                    android:textSize="17sp"
-                    android:textStyle="bold" />
+                    android:layout_height="58dp"
+                    android:layout_marginStart="8dp"
+                    android:layout_weight="1"
+                    android:text="@string/clear" />
             </LinearLayout>
 
-            <com.google.android.material.progressindicator.LinearProgressIndicator
-                android:id="@+id/progress"
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/downloadButton"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:indeterminate="true"
-                android:visibility="gone"
-                app:indicatorColor="@color/accent"
-                app:trackColor="@color/surfaceDeep"
-                app:trackCornerRadius="3dp"
-                app:trackThickness="6dp" />
+                android:layout_height="66dp"
+                android:layout_marginTop="14dp"
+                android:background="@drawable/bg_btn_download"
+                android:fontFamily="monospace"
+                android:letterSpacing="0.1"
+                android:paddingBottom="8dp"
+                android:stateListAnimator="@null"
+                android:text="@string/download"
+                android:textAllCaps="true"
+                android:textColor="@color/onAccent"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+
+            <!-- The chomper lane: shown while a link resolves and downloads. -->
+            <com.chiking.jdownloader.ChomperView
+                android:id="@+id/chomper"
+                android:layout_width="match_parent"
+                android:layout_height="64dp"
+                android:layout_marginTop="22dp"
+                android:visibility="gone" />
 
             <TextView
                 android:id="@+id/statusText"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="14dp"
+                android:fontFamily="monospace"
                 android:textColor="@color/textSecondary"
-                android:textSize="14sp" />
+                android:textSize="13sp" />
 
             <TextView
                 android:id="@+id/videoTitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
+                android:layout_marginTop="6dp"
+                android:maxLines="3"
+                android:ellipsize="end"
                 android:textColor="@color/textPrimary"
-                android:textSize="14sp"
+                android:textSize="13sp"
                 android:visibility="gone" />
+        </LinearLayout>
+
+        <!-- Accounts: only needed for private Facebook / Instagram videos. -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:background="@drawable/bg_panel_3d"
+            android:orientation="vertical"
+            android:padding="24dp">
+
+            <TextView
+                style="@style/ArcadeLabel"
+                android:layout_marginBottom="12dp"
+                android:text="@string/accounts_label" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/facebookState"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:fontFamily="monospace"
+                    android:textColor="@color/textPrimary"
+                    android:textSize="13sp" />
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/facebookButton"
+                    style="@style/ArcadeKey"
+                    android:layout_width="120dp"
+                    android:layout_height="50dp"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/instagramState"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:fontFamily="monospace"
+                    android:textColor="@color/textPrimary"
+                    android:textSize="13sp" />
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/instagramButton"
+                    style="@style/ArcadeKey"
+                    android:layout_width="120dp"
+                    android:layout_height="50dp"
+                    android:textSize="13sp" />
+            </LinearLayout>
         </LinearLayout>
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="28dp"
+            android:layout_marginTop="24dp"
             android:layout_marginBottom="24dp"
+            android:fontFamily="monospace"
             android:lineSpacingExtra="4dp"
             android:text="@string/footer"
             android:textColor="@color/textSecondary"
-            android:textSize="12sp" />
+            android:textSize="11sp" />
     </LinearLayout>
 </ScrollView>

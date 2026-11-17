@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Dark-only theme: inherits from Material3 dark with no DayNight variant,
-         so the app stays dark regardless of the system setting. -->
-    <style name="Theme.Jdownloader" parent="Theme.Material3.Dark.NoActionBar">
+    <!-- Dark-only arcade theme: the app stays black regardless of the system setting. -->
+    <style name="Theme.PakMan" parent="Theme.Material3.Dark.NoActionBar">
         <item name="android:windowBackground">@drawable/bg_window</item>
         <item name="android:colorBackground">@color/bg</item>
         <item name="colorSurface">@color/surface</item>
@@ -14,15 +13,38 @@
         <item name="android:windowLightStatusBar">false</item>
     </style>
 
-    <!-- Shared geometry for the stacked layers of the extruded title. Each layer
-         differs only in offset and color. -->
+    <!-- Shared geometry for the stacked layers of the extruded arcade title.
+         Each layer differs only in offset and color. -->
     <style name="Title3D">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:text">@string/app_title</item>
-        <item name="android:textSize">44sp</item>
+        <item name="android:textSize">50sp</item>
         <item name="android:textStyle">bold</item>
-        <item name="android:letterSpacing">0.01</item>
+        <item name="android:fontFamily">monospace</item>
+        <item name="android:letterSpacing">0.04</item>
         <item name="android:includeFontPadding">false</item>
+    </style>
+
+    <!-- Small raised arcade key used for Paste, Clear and the sign-in buttons. -->
+    <style name="ArcadeKey">
+        <item name="android:background">@drawable/bg_btn_paste</item>
+        <item name="android:paddingBottom">8dp</item>
+        <item name="android:stateListAnimator">@null</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textColor">@color/textPrimary</item>
+        <item name="android:fontFamily">monospace</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+
+    <style name="ArcadeLabel">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:fontFamily">monospace</item>
+        <item name="android:letterSpacing">0.14</item>
+        <item name="android:textColor">@color/mazeGlow</item>
+        <item name="android:textSize">11sp</item>
+        <item name="android:textStyle">bold</item>
     </style>
 </resources>
