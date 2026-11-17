@@ -1,21 +1,25 @@
-# Jdownloader
+# Pak-man Downloader
 
-A dark-mode Android app that downloads TikTok videos **without watermarks**, plus Facebook, Instagram, and YouTube videos, straight to your phone's Downloads folder.
+An arcade-themed Android app that downloads videos from **TikTok (no watermarks), Facebook, Instagram, YouTube, Reddit and Snapchat** straight to your phone's Downloads folder, while a little chomper eats a row of dots to show the progress.
 
-No account, no ads, no tracking.
+No ads, no tracking. Formerly **Jdownloader**.
 
 ---
 
 ## Features
 
-- **TikTok without watermarks** — resolves the original source file rather than the re-encoded watermarked copy, in HD where available
-- **Facebook videos and reels** — extracts the direct HD stream from public video pages
-- **Instagram videos and reels** — pulls the original MP4 from public posts; Instagram doesn't watermark files, so what you get is what was uploaded
-- **YouTube videos and Shorts** — downloads up to 1080p and merges the separate video and audio streams into a single MP4 on the phone
-- **Share-sheet integration** — tap Share inside TikTok, Facebook, Instagram, or YouTube, pick Jdownloader, and the download starts on its own
-- **Dark mode only** — the interface ignores the system light/dark setting entirely
-- **Tactile 3D interface** — extruded title, beveled control panel, and raised keys that visibly depress when pressed
-- **Saves to Downloads** — files land in your public Downloads folder as `Jdownloader_<site>_<timestamp>.mp4`, with a progress notification
+- **TikTok without watermarks**: the clean source file, read from TikTok's own page, with the tikwm.com resolver as a fallback
+- **Facebook videos and reels**: the direct HD stream from the video page
+- **Instagram videos and reels**: the original MP4, which Instagram doesn't watermark
+- **YouTube videos and Shorts**: up to 1080p, with the separate video and audio streams merged into one MP4 on the phone
+- **Reddit videos**: Reddit-hosted (v.redd.it) video and audio merged into one MP4; crossposts and posts that link to another supported site are followed
+- **Snapchat**: public Spotlight videos and public stories
+- **Optional sign-in** for Facebook, Instagram and Reddit, to reach private, friends-only and 18+ videos your account can see
+- **Fast downloads**: every file is fetched as several parallel byte ranges over one shared connection pool
+- **Chomper progress bar**: the chomper runs along a neon maze lane and eats a dot for every bit of the download
+- **Share-sheet integration**: tap Share in any of those apps, pick Pak-man, and the download starts on its own
+- **Paste and Clear** buttons, and a progress notification with Cancel
+- **Saves to Downloads** as `PakMan_<site>_<timestamp>.mp4`
 
 ## Requirements
 
@@ -25,57 +29,71 @@ Android 8.0 (API 26) or newer.
 
 Grab the APK from the [latest release](../../releases/latest) and open it on your phone.
 
-Android will warn you that the app didn't come from the Play Store. That's expected for any sideloaded app — approve the "install from unknown sources" prompt for whichever app you're installing from, usually your browser or file manager.
+Android will warn you that the app didn't come from the Play Store. That's expected for any sideloaded app: approve the "install from unknown sources" prompt for whichever app you're installing from, usually your browser or file manager.
 
-If you're replacing an older build that was signed with a different key, uninstall it first. Android refuses to treat a signature change as an update.
+Pak-man has its own app ID (`com.chiking.pakman`), so it installs **alongside** the old Jdownloader rather than over it. Uninstall Jdownloader whenever you like.
+
+### Signing in (optional)
+
+Public videos never need an account. For private Facebook/Instagram videos and for Reddit (which requires a login for 18+ posts and increasingly blocks logged-out downloads), tap **Sign in** in the Accounts panel.
+
+- You log in on the site's **own** page inside the app; Pak-man never sees your password.
+- What's kept is the session cookie the site sets, in the app's private storage, and it is only ever sent back to that same site, never to the video CDNs and never anywhere else.
+- **Sign out** deletes it.
+- Reddit uses old.reddit.com's login form, because the new reddit.com login page renders blank inside an Android WebView. Same account either way.
 
 ### About antivirus warnings
 
-Sideloaded APKs frequently get flagged by automated scanners, and this one is no exception — some engines label it as generic Android spyware. That classification is wrong, and you can verify it yourself rather than taking my word for it:
+Sideloaded APKs frequently get flagged by automated scanners, and you can verify this one yourself rather than taking my word for it:
 
-- The app declares five permissions, all of them things a downloader visibly needs: `INTERNET`; legacy external storage access capped at Android 9; `FOREGROUND_SERVICE` and `FOREGROUND_SERVICE_DATA_SYNC`, so a YouTube download survives you leaving the app; and `POST_NOTIFICATIONS`, so it can show progress. You can confirm this with `aapt2 dump badging Jdownloader-release.apk`.
-- There is no SMS, contacts, location, microphone, or telephony code anywhere in the binary. Searching the compiled dex files for `SmsManager`, `sendTextMessage`, `content://sms`, or `android.provider.Telephony` returns nothing.
-- The entire source is in this repository — four Kotlin files, well under a thousand lines all told.
+- The app declares five permissions, all things a downloader visibly needs: `INTERNET`; legacy external storage access capped at Android 9; `FOREGROUND_SERVICE` and `FOREGROUND_SERVICE_DATA_SYNC`, so a download survives you leaving the app; and `POST_NOTIFICATIONS`, for progress. Confirm with `aapt2 dump badging` on the APK.
+- There is no SMS, contacts, location, microphone, or telephony code anywhere in the binary.
+- The entire source is in this repository.
 
-The flags come from heuristics rather than analysis: a newly built file has no reputation history, and "fetch a remote URL, parse the response, download a file to storage" is structurally identical to how a malware dropper behaves — while also being an exact description of what any video downloader must do. Release builds here are signed with a real certificate rather than the shared Android debug key, which reduces but does not eliminate this.
+The flags come from heuristics: a newly built file has no reputation, and "fetch a remote URL, parse it, download a file" is structurally what a dropper does, while also being an exact description of any video downloader. Release builds are signed with a real certificate, not the shared Android debug key.
 
 Build it yourself from source if you'd rather not trust a binary.
 
 ## How it works
 
-**TikTok** links are resolved through the public [tikwm](https://www.tikwm.com) API, which returns the original watermark-free source that TikTok's own CDN hosts. The app asks for the HD variant and falls back to standard quality.
+Every link goes through a resolver that turns it into one or two direct file URLs, then a single foreground `DownloadService` fetches them.
 
-**Facebook** pages are fetched directly and the video stream URL is pulled from the JSON embedded in the page markup, preferring `browser_native_hd_url` and falling back through several other fields. This requires sending a full set of browser navigation headers — `Accept`, `Sec-Fetch-*`, and friends — because Facebook returns HTTP 400 and omits the stream data otherwise.
+**Downloading.** The service asks the server for the file size, then pulls it as 2 MB byte ranges with four requests in flight, each written straight into place in the file, over one shared OkHttp client so connections stay warm. A failed range is retried on its own. Servers that don't honour ranges get a single streamed download instead. When video and audio arrive separately (YouTube, Reddit), they're remuxed into one MP4 with `MediaMuxer`, a container-level copy, so nothing is re-encoded. The service publishes its progress as a `StateFlow`, which drives both the chomper and the notification.
 
-**Instagram** post and reel pages carry the direct MP4 URL in inline JSON (`video_url`). Logged-out visitors often get a page without it, so the app falls back to the post's `/embed/captioned/` page, which still includes the stream for public posts. Share links (`/share/reel/…`) are followed through their redirect to the canonical post first.
+**TikTok.** The video page embeds `__UNIVERSAL_DATA_FOR_REHYDRATION__` JSON listing every rendition's clean play address; the highest-bitrate one is used. Those URLs only answer with the cookies from the page load that issued them plus a TikTok `Referer`, which an in-memory cookie jar handles. If TikTok changes its page, the public [tikwm](https://www.tikwm.com) API is the fallback.
 
-**YouTube** works differently from the other three, because YouTube no longer publishes progressive formats — video and audio are only available as separate adaptive streams, so there is no single URL to download. Format discovery goes through InnerTube's `VISIONOS` client, which is the one that still returns plain, un-ciphered stream URLs: the web client hides them behind a signature that can only be undone by running YouTube's obfuscated player JS, and the iOS and Android clients answer with either a bot check or URLs that stop serving bytes after the first request. A visitor token is fetched first, or the player API replies "Sign in to confirm you're not a bot".
+**Facebook.** The page's inline JSON carries the stream URLs (`progressive_urls` with an HD/SD quality tag on current pages; `browser_native_hd_url`, `playable_url` and friends on older ones). The request has to carry a full set of browser navigation headers (`Accept`, `Sec-Fetch-*`), or Facebook returns HTTP 400 without the stream data. Signed in, the same page includes videos only your account can see.
 
-The app then downloads the best H.264 stream at or below 1080p alongside the best AAC audio and remuxes them into one MP4 with `MediaMuxer` — a container-level copy, so nothing is re-encoded and no quality is lost. Two details make this awkward enough to need its own download path: `googlevideo` answers a plain GET with HTTP 403 and ignores `Range:` headers on these URLs, so the byte range has to travel as a query parameter and the transfer is driven a megabyte at a time; and the merge has to happen locally. That work runs in a foreground service with a progress notification so it survives leaving the app.
+**Instagram.** Signed in, the shortcode is converted to a media ID (it's the ID in base 64) and Instagram's own media-info API returns the video versions. Signed out, the page's inline `video_url` is used, falling back to the post's `/embed/captioned/` page.
 
-TikTok, Facebook, and Instagram hand the resolved URL to Android's system `DownloadManager`, so those downloads behave like any other system download.
+**YouTube.** Format discovery goes through InnerTube's `VISIONOS` client, the one that still returns plain, un-ciphered stream URLs (the web client needs YouTube's obfuscated player JS to decipher them; the iOS and Android clients answer with a bot check or URLs that stop serving after the first request). A visitor token is fetched first or the player API replies "Sign in to confirm you're not a bot". The best H.264 stream at or below 1080p and the best AAC audio are downloaded and merged. `googlevideo` ignores `Range:` headers, so on these URLs the byte range travels as a `&range=` query parameter instead.
+
+**Reddit.** Share links (`/r/…/s/…`, `redd.it`, `v.redd.it`) are followed to the post, whose JSON gives the DASH video file; the audio track's file name is read from the DASH manifest because Reddit has renamed it over the years. Reddit asks API clients for a descriptive User-Agent, and logged-out API requests are often refused outright, which is what the sign-in is for.
+
+**Snapchat.** Public Spotlight and story pages list the video file in their structured data (`contentUrl`) or Next.js page data (`mediaUrl`). Private snaps and chats aren't reachable and aren't meant to be.
 
 ### Known limitations
 
-- Facebook and Instagram videos that are private, friends-only, or restricted can't be fetched — the app isn't logged in and has no way to be.
-- The TikTok path depends on a third-party resolver staying available.
-- Facebook and Instagram periodically change their page markup, which can break stream extraction until the patterns are updated.
-- YouTube caps at 1080p, and age-restricted or members-only videos won't resolve without an account. YouTube changes its client behaviour fairly often, so this is the path most likely to need maintenance.
+- Snapchat support covers public Spotlight videos and public stories only.
+- Sites change their page markup and APIs regularly; Facebook, Instagram and YouTube are the most likely to need updates.
+- YouTube caps at 1080p, and age-restricted or members-only YouTube videos won't resolve.
+- Reddit mostly needs the sign-in.
+- Downloads run one at a time; a second link shared mid-download waits its turn.
 
 ## Building from source
 
-Requirements: JDK 17, Android SDK with platform 34 and build-tools 34.0.0, Gradle 8.9.
+Requirements: JDK 17 or newer, Android SDK with platform 34 and build-tools 34.0.0, Gradle 8.9.
 
 ```bash
-git clone https://github.com/Chi-K1ng/Jdownloader.git
-cd Jdownloader
+git clone https://github.com/Chi-K1ng/Pak-man-Downloader.git
+cd Pak-man-Downloader
 echo "sdk.dir=/path/to/your/android-sdk" > local.properties
 gradle assembleDebug
 ```
 
 The APK lands in `app/build/outputs/apk/debug/`.
 
-To produce a release-signed build, create your own keystore and a `keystore.properties` file at the project root:
+For a release-signed build, create your own keystore and a `keystore.properties` file at the project root:
 
 ```properties
 storeFile=your-keystore.jks
@@ -84,28 +102,36 @@ keyAlias=...
 keyPassword=...
 ```
 
-Then run `gradle assembleRelease`. Both files are gitignored and are never part of this repository — you'll need to generate your own.
+Then run `gradle assembleRelease`. Both files are gitignored and never part of this repository.
 
 ## Project layout
 
 ```
 app/src/main/
 ├── java/com/chiking/jdownloader/
-│   ├── MainActivity.kt              # UI, link routing, TikTok/Facebook/Instagram extraction
-│   ├── YouTube.kt                   # InnerTube lookup and stream selection
-│   ├── YouTubeDownloadService.kt    # chunked download + MediaMuxer merge
-│   └── Text.kt                      # shared JSON unescaping
+│   ├── MainActivity.kt      # screen, link routing, Paste/Clear, accounts panel
+│   ├── Resolvers.kt         # per-site link → file URL resolvers
+│   ├── YouTube.kt           # InnerTube lookup and stream selection
+│   ├── DownloadService.kt   # parallel ranged downloads, MediaMuxer merge, progress
+│   ├── ChomperView.kt       # the dot-eating progress bar (pure Canvas)
+│   ├── Http.kt              # shared HTTP client, cookie handling, sign-in accounts
+│   ├── LoginActivity.kt     # WebView sign-in on the sites' own login pages
+│   └── Text.kt              # shared JSON unescaping
 ├── res/
-│   ├── drawable/              # 3D bevel, raised-key, and carved-well drawables
-│   ├── layout/                # single-screen layout
-│   ├── values/                # dark-only theme, colors, strings
-│   └── mipmap-anydpi-v26/     # adaptive launcher icon
+│   ├── drawable/            # maze panels, raised keys, vector launcher icon
+│   ├── layout/              # main screen
+│   ├── values/              # arcade colors, theme, strings
+│   └── mipmap-anydpi-v26/   # adaptive launcher icon
 └── AndroidManifest.xml
 ```
 
+(The Kotlin package is still `com.chiking.jdownloader`; only the installed app ID changed.)
+
 ## Legal
 
-This tool is for downloading videos for personal use. Redistributing other people's content, or using downloaded material in ways their creators haven't agreed to, may violate TikTok's, Facebook's, Instagram's, or YouTube's terms of service as well as copyright law. What you do with it is your responsibility.
+This tool is for downloading videos for personal use. Redistributing other people's content, or using it in ways its creators haven't agreed to, may violate the sites' terms of service and copyright law. What you do with it is your responsibility.
+
+Pak-man Downloader is an independent fan project. Its chomper and arcade look are drawn from scratch and it is not affiliated with or endorsed by any game publisher.
 
 ## License
 
