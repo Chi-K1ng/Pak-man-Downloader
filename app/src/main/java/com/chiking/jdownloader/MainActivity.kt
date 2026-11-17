@@ -30,6 +30,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var facebookButton: Button
     private lateinit var instagramState: TextView
     private lateinit var instagramButton: Button
+    private lateinit var redditState: TextView
+    private lateinit var redditButton: Button
 
     /** True while a link is being resolved, before the download service takes over. */
     private var resolving = false
@@ -47,6 +49,8 @@ class MainActivity : AppCompatActivity() {
         facebookButton = findViewById(R.id.facebookButton)
         instagramState = findViewById(R.id.instagramState)
         instagramButton = findViewById(R.id.instagramButton)
+        redditState = findViewById(R.id.redditState)
+        redditButton = findViewById(R.id.redditButton)
 
         findViewById<Button>(R.id.pasteButton).setOnClickListener {
             val clipboard = getSystemService(android.content.ClipboardManager::class.java)
@@ -65,6 +69,7 @@ class MainActivity : AppCompatActivity() {
         downloadButton.setOnClickListener { startResolve() }
         facebookButton.setOnClickListener { toggleAccount(Accounts.Site.FACEBOOK) }
         instagramButton.setOnClickListener { toggleAccount(Accounts.Site.INSTAGRAM) }
+        redditButton.setOnClickListener { toggleAccount(Accounts.Site.REDDIT) }
 
         // The chomper follows the download service's live progress.
         lifecycleScope.launch {
@@ -187,6 +192,7 @@ class MainActivity : AppCompatActivity() {
         }
         show(Accounts.Site.FACEBOOK, facebookState, facebookButton)
         show(Accounts.Site.INSTAGRAM, instagramState, instagramButton)
+        show(Accounts.Site.REDDIT, redditState, redditButton)
     }
 
     private fun showTitle(title: String) {

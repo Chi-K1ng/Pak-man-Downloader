@@ -9,6 +9,6 @@
     <string name="paste">Paste</string>
     <string name="clear">Clear</string>
     <string name="download">Download</string>
-    <string name="accounts_label">ACCOUNTS (FOR PRIVATE VIDEOS)</string>
-    <string name="footer">Videos are saved to your Downloads folder.\nTip: share a link straight from any of those apps to Pak-man.\nSign-ins stay on this phone and only ever go back to Facebook or Instagram.</string>
+    <string name="accounts_label">ACCOUNTS (PRIVATE + 18+ VIDEOS)</string>
+    <string name="footer">Videos are saved to your Downloads folder.\nTip: share a link straight from any of those apps to Pak-man.\nSign-ins stay on this phone and only ever go back to the site you signed in to.</string>
 </resources>

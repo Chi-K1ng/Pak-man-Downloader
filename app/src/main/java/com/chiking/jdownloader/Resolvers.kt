@@ -307,12 +307,17 @@ object Resolvers {
             redditPostId(landed)
         } ?: throw IllegalStateException("couldn't find a Reddit post in the link")
 
+        // Signed in, the session cookie rides along on these requests (see Http),
+        // which is what unlocks 18+ posts and gets past Reddit's block on
+        // anonymous API traffic.
+        val signedIn = Accounts.isSignedIn(Accounts.Site.REDDIT)
         var lastError: Exception? = null
         for (host in listOf("www.reddit.com", "old.reddit.com")) {
             try {
                 val request = Request.Builder()
                     .url("https://$host/comments/$postId.json?raw_json=1")
-                    .header("User-Agent", REDDIT_UA)
+                    // A signed-in session came from a browser, so keep looking like one.
+                    .header("User-Agent", if (signedIn) Http.MOBILE_UA else REDDIT_UA)
                     .header("Accept", "application/json")
                     .build()
                 val listing = JSONArray(Http.getText(request))
@@ -325,6 +330,12 @@ object Resolvers {
             } catch (e: Exception) {
                 lastError = e
             }
+        }
+        if (!signedIn) {
+            throw NeedsSignIn(
+                Accounts.Site.REDDIT,
+                "Reddit wouldn't show this post (${lastError?.message ?: "no answer"}) — it may be 18+ or Reddit is blocking logged-out downloads. Sign in to Reddit below and try again"
+            )
         }
         throw IllegalStateException(lastError?.message ?: "Reddit didn't answer")
     }

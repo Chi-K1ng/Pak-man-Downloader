@@ -106,7 +106,8 @@ object Accounts {
 
     enum class Site(val label: String, val loginUrl: String, val home: String, val sessionCookie: String) {
         FACEBOOK("Facebook", "https://m.facebook.com/login/", "https://www.facebook.com", "c_user"),
-        INSTAGRAM("Instagram", "https://www.instagram.com/accounts/login/", "https://www.instagram.com", "sessionid")
+        INSTAGRAM("Instagram", "https://www.instagram.com/accounts/login/", "https://www.instagram.com", "sessionid"),
+        REDDIT("Reddit", "https://www.reddit.com/login/", "https://www.reddit.com", "reddit_session")
     }
 
     private fun siteFor(host: String): Site? {
@@ -114,6 +115,8 @@ object Accounts {
         return when {
             h == "facebook.com" || h.endsWith(".facebook.com") -> Site.FACEBOOK
             h == "instagram.com" || h.endsWith(".instagram.com") -> Site.INSTAGRAM
+            // Only reddit.com itself: the video CDN (v.redd.it) never gets the session.
+            h == "reddit.com" || h.endsWith(".reddit.com") -> Site.REDDIT
             else -> null
         }
     }
