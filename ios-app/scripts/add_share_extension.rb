@@ -23,8 +23,7 @@ ext.build_configurations.each do |c|
     'IPHONEOS_DEPLOYMENT_TARGET' => deployment,
     'TARGETED_DEVICE_FAMILY' => '1,2',
     'SKIP_INSTALL' => 'YES',
-    # The host app is opened through UIApplication, found up the responder chain.
-    'APPLICATION_EXTENSION_API_ONLY' => 'NO'
+    'APPLICATION_EXTENSION_API_ONLY' => 'YES'
   )
 end
 
