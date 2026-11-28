@@ -1,0 +1,24 @@
+{
+  "expo": {
+    "name": "Pak-man",
+    "slug": "pakman-downloader",
+    "scheme": "pakman",
+    "version": "2.0.0",
+    "platforms": ["ios"],
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#000008",
+    "ios": {
+      "bundleIdentifier": "com.chiking.pakman",
+      "buildNumber": "1",
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSPhotoLibraryAddUsageDescription": "Pak-man saves the videos you download to your photo library.",
+        "UIFileSharingEnabled": true,
+        "LSSupportsOpeningDocumentsInPlace": true,
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    }
+  }
+}

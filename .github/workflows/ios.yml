@@ -1,0 +1,100 @@
+name: iOS
+
+on:
+  push:
+    branches: [ios]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+    working-directory: ios-app
+
+jobs:
+  native-test:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: command -v ffmpeg || brew install ffmpeg
+      - name: Download and merge tests
+        run: |
+          W="$RUNNER_TEMP/work"; mkdir -p "$W"
+          head -c 11000003 /dev/urandom > "$W/big.bin"
+          V="-f lavfi -i testsrc2=size=640x360:rate=30 -t 20 -c:v libx264 -bf 2 -g 60 -pix_fmt yuv420p"
+          A="-f lavfi -i sine=frequency=440 -t 20 -c:a aac"
+          FRAG="-movflags frag_keyframe+empty_moov+default_base_moof"
+          for k in plain frag sidx; do
+            case $k in plain) F="";; frag) F="$FRAG";; sidx) F="-movflags frag_keyframe+empty_moov+default_base_moof+global_sidx";; esac
+            ffmpeg -v error -y $V $F "$W/v-$k.mp4"
+            ffmpeg -v error -y $A $F -frag_duration 2000000 "$W/a-$k.mp4"
+          done
+          node tests/native/server.mjs "$W" & sleep 2
+          swiftc -swift-version 5 -parse-as-library -typecheck modules/pakman-native/ios/PakmanHttp.swift modules/pakman-native/ios/PakmanDownloader.swift
+          swiftc -swift-version 5 -O -o "$W/t" modules/pakman-native/ios/PakmanHttp.swift modules/pakman-native/ios/PakmanDownloader.swift tests/native/main.swift
+          "$W/t" "$W"
+          for k in plain frag sidx; do
+            ffmpeg -v error -i "$W/out/merged-$k.mp4" -f null - && ffprobe -v error -show_entries stream=codec_name,nb_frames,duration -of csv=p=0 "$W/out/merged-$k.mp4"
+          done
+
+  ipa:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: ios-app/package-lock.json }
+      - run: xcodebuild -version && npm ci && npx tsc --noEmit
+      - name: Generate the Xcode project
+        env: { EXPO_NO_TELEMETRY: 1, CI: 1 }
+        run: |
+          npx expo prebuild --platform ios --no-install
+          gem list -i xcodeproj >/dev/null || sudo gem install xcodeproj
+          ruby scripts/add_share_extension.rb
+          cd ios && pod install
+      - name: Build the unsigned IPA
+        run: |
+          W=$(ls -d ios/*.xcworkspace); S=$(basename "$W" .xcworkspace)
+          xcodebuild -workspace "$W" -scheme "$S" -configuration Release -sdk iphoneos \
+            -destination generic/platform=iOS -derivedDataPath "$RUNNER_TEMP/dd" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build > "$RUNNER_TEMP/xcode.log" 2>&1 || { grep -nE "error:|BUILD FAILED" "$RUNNER_TEMP/xcode.log" | head -40; tail -40 "$RUNNER_TEMP/xcode.log"; exit 1; }
+          APP=$(ls -d "$RUNNER_TEMP"/dd/Build/Products/Release-iphoneos/*.app)
+          ls "$APP/PlugIns" "$APP/main.jsbundle"
+          mkdir -p "$RUNNER_TEMP/p/Payload" && cp -R "$APP" "$RUNNER_TEMP/p/Payload/"
+          cd "$RUNNER_TEMP/p" && zip -qry PakMan-iOS-v2.0.0-unsigned.ipa Payload
+          ls -l *.ipa && shasum -a 256 *.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PakMan-iOS
+          path: ${{ runner.temp }}/p/*.ipa
+      - name: Simulator smoke test
+        env:
+          EXPO_PUBLIC_SMOKE_URL: https://www.tiktok.com/@scout2015/video/6718335390845095173
+        run: |
+          W=$(ls -d ios/*.xcworkspace); S=$(basename "$W" .xcworkspace)
+          DEV=$(xcrun simctl list devices available | grep -E "iPhone" | tail -1 | grep -oE "[0-9A-F-]{36}")
+          xcrun simctl boot "$DEV"; xcrun simctl bootstatus "$DEV"
+          xcodebuild -workspace "$W" -scheme "$S" -configuration Release -sdk iphonesimulator \
+            -destination "id=$DEV" -derivedDataPath "$RUNNER_TEMP/sim" build > "$RUNNER_TEMP/sim.log" 2>&1 || { grep -nE "error:" "$RUNNER_TEMP/sim.log" | head -20; exit 1; }
+          xcrun simctl install "$DEV" "$RUNNER_TEMP"/sim/Build/Products/Release-iphonesimulator/*.app
+          xcrun simctl privacy "$DEV" grant photos-add com.chiking.pakman
+          mkdir -p "$RUNNER_TEMP/shots"
+          xcrun simctl launch "$DEV" com.chiking.pakman
+          sleep 6; xcrun simctl io "$DEV" screenshot "$RUNNER_TEMP/shots/1.png"
+          sleep 30; xcrun simctl io "$DEV" screenshot "$RUNNER_TEMP/shots/2.png"
+          xcrun simctl spawn "$DEV" launchctl list | grep com.chiking.pakman || { echo "app is not running"; exit 1; }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: ${{ runner.temp }}/shots
